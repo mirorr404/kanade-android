@@ -1,0 +1,16 @@
+# Build outputs and caches
+build/
+.gradle/
+.gradle-home/
+app/build/
+*.apk
+*.idsig
+
+# Upstream binaries fetched at build time (scripts/fetch-upstream.sh)
+kanade-maven-*.zip
+local-maven/
+
+# Local config and signing material — never commit
+local.properties
+*.keystore
+*.jks
