@@ -71,8 +71,8 @@ jobs:
       - name: Prepare release assets
         run: |
           mkdir -p dist
-          cp build/outputs/kanade-android-0.4.0-beta-exp1-arm64.apk dist/
-          cd dist && sha256sum kanade-android-0.4.0-beta-exp1-arm64.apk > SHA256SUMS
+          cp build/outputs/kanade-android-0.4.1-beta-exp1-arm64.apk dist/
+          cd dist && sha256sum kanade-android-0.4.1-beta-exp1-arm64.apk > SHA256SUMS
           cat SHA256SUMS
 
       - name: Upload artifact
@@ -88,10 +88,10 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           TAG="$RELEASE_TAG"
-          NOTES="实验版本，未经真机测试。基于上游 ShirabeNetwork/Kanade 0.4.0-beta Android ffi 包（含 libcronet 154.0.8037.49-3），SOCKS5-only（127.0.0.1:1080），无 TUN/VPN，debug 签名，arm64-v8a / Android 7.0+。与 Kanade 0.3.1 服务器兼容，不用升级服务器。许可证 AGPL-3.0 + No Capture（source-available，非 OSI 开源），见仓库 LICENSE/NOTICE。"
+          NOTES="实验版本，未经真机测试。基于上游 ShirabeNetwork/Kanade 0.4.1-beta Android ffi 包（含 libcronet 154.0.8037.49-3）。上游警告 0.4.0-beta 无内存/连接限制会被系统 OOM 杀，请勿再用旧版；本版按上游 Android 建议设置连接上限 200、空闲超时 10 分钟，并在系统回收内存时释放空闲连接，SOCKS5-only（127.0.0.1:1080），无 TUN/VPN，debug 签名，arm64-v8a / Android 7.0+。与 Kanade 0.3.1 服务器兼容，不用升级服务器。许可证 AGPL-3.0 + No Capture（source-available，非 OSI 开源），见仓库 LICENSE/NOTICE。"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/kanade-android-0.4.0-beta-exp1-arm64.apk dist/SHA256SUMS --clobber
+            gh release upload "$TAG" dist/kanade-android-0.4.1-beta-exp1-arm64.apk dist/SHA256SUMS --clobber
           else
-            gh release create "$TAG" dist/kanade-android-0.4.0-beta-exp1-arm64.apk dist/SHA256SUMS \
+            gh release create "$TAG" dist/kanade-android-0.4.1-beta-exp1-arm64.apk dist/SHA256SUMS \
               --title "kanade-android $TAG（实验版）" --notes "$NOTES" --prerelease
           fi
