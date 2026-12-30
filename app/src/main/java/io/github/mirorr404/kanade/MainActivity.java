@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
         root.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("Kanade 实验版（上游 0.4.0-beta）\nSOCKS5 127.0.0.1:1080，无 TUN；兼容 0.3.1 服务器");
+        title.setText("Kanade 实验版（上游 0.4.1-beta）\nSOCKS5 127.0.0.1:1080，无 TUN；兼容 0.3.1 服务器");
         title.setTextSize(16);
         root.addView(title);
 

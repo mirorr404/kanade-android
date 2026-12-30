@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ComponentCallbacks2;
 import android.content.Intent;
 import android.os.IBinder;
 
@@ -16,6 +17,7 @@ import java.util.Map;
 import io.github.shirabenetwork.kanade.KanadeClient;
 import io.github.shirabenetwork.kanade.KanadeConfig;
 import io.github.shirabenetwork.kanade.KanadeException;
+import io.github.shirabenetwork.kanade.KanadeLimits;
 import io.github.shirabenetwork.kanade.KanadeLogLevel;
 import io.github.shirabenetwork.kanade.KanadeServer;
 import io.github.shirabenetwork.kanade.KanadeSocks5;
@@ -26,7 +28,7 @@ public class KanadeService extends Service {
     private static final ArrayDeque<String> LOG = new ArrayDeque<>();
     static Runnable listener;
 
-    private KanadeClient client;
+    private volatile KanadeClient client;
 
     static synchronized void log(String line) {
         LOG.addLast(line);
@@ -67,15 +69,20 @@ public class KanadeService extends Service {
             }
             KanadeClient.setLog(KanadeLogLevel.INFO,
                     (level, message) -> log(level + " " + message));
+            // Upstream 0.4.1-beta: Android does not tell apps how much memory is
+            // too much, so set at least a connection cap and an idle timeout
+            // (upstream Android example: 200 connections, 10 minutes idle).
+            // The memory limit caps the whole process, so it stays unset (0).
+            KanadeLimits limits = new KanadeLimits(200, 10 * 60_000L, 0);
             KanadeConfig config = new KanadeConfig(server,
                     List.of(new KanadeSocks5(1080, "127.0.0.1", null, null)),
                     Collections.emptyList(), Collections.emptyList(),
-                    null, link.isEmpty() ? null : link, null, null);
+                    null, link.isEmpty() ? null : link, null, null, limits);
             log("正在连接服务器（最长 15 秒）…");
             client = KanadeClient.start(config, 15000);
             running = true;
             status = "运行中，SOCKS5 127.0.0.1:" + client.socks5Port(0);
-            log(status + "，库版本 " + KanadeClient.getVersion());
+            log(status + "，库版本 " + KanadeClient.getVersion() + "，连接上限 200，空闲超时 10 分钟");
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.notify(1, notification(status));
         } catch (KanadeException e) {
@@ -93,6 +100,27 @@ public class KanadeService extends Service {
         }
         Runnable r = listener;
         if (r != null) r.run();
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        KanadeClient c = client;
+        if (c == null) return;
+        long quietMillis;
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            quietMillis = 0;
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            quietMillis = 60_000;
+        } else {
+            return;
+        }
+        // release() blocks until the memory is free; keep it off this thread.
+        new Thread(() -> {
+            try {
+                int closed = c.release(quietMillis);
+                if (closed > 0) log("系统回收内存，已释放 " + closed + " 条连接");
+            } catch (Exception ignored) { }
+        }, "kanade-release").start();
     }
 
     private synchronized void stopClient() {
