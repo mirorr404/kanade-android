@@ -10,17 +10,14 @@ import android.content.Intent;
 import android.os.IBinder;
 
 import java.util.ArrayDeque;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 
 import io.github.shirabenetwork.kanade.KanadeClient;
-import io.github.shirabenetwork.kanade.KanadeConfig;
 import io.github.shirabenetwork.kanade.KanadeException;
 import io.github.shirabenetwork.kanade.KanadeLimits;
 import io.github.shirabenetwork.kanade.KanadeLogLevel;
 import io.github.shirabenetwork.kanade.KanadeServer;
-import io.github.shirabenetwork.kanade.KanadeSocks5;
+import io.github.shirabenetwork.kanade.KanadeInbounds;
 
 public class KanadeService extends Service {
     static volatile boolean running = false;
@@ -69,17 +66,21 @@ public class KanadeService extends Service {
             }
             KanadeClient.setLog(KanadeLogLevel.INFO,
                     (level, message) -> log(level + " " + message));
-            // Upstream 0.4.1-beta: Android does not tell apps how much memory is
-            // too much, so set at least a connection cap and an idle timeout
-            // (upstream Android example: 200 connections, 10 minutes idle).
-            // The memory limit caps the whole process, so it stays unset (0).
-            KanadeLimits limits = new KanadeLimits(200, 10 * 60_000L, 0);
-            KanadeConfig config = new KanadeConfig(server,
-                    List.of(new KanadeSocks5(1080, "127.0.0.1", null, null)),
-                    Collections.emptyList(), Collections.emptyList(),
-                    null, link.isEmpty() ? null : link, null, null, limits);
+            // Upstream 0.4.2-beta Builder API. Android does not tell apps how
+            // much memory is too much, so set at least a connection cap and
+            // an idle timeout (upstream Android example: 200 connections,
+            // 10 minutes idle). The memory limit caps the whole process, so
+            // it stays unset (0).
+            KanadeClient.Builder builder = new KanadeClient.Builder()
+                    .proxy(new KanadeInbounds().socks5(1080, "127.0.0.1"))
+                    .limits(new KanadeLimits(200, 10 * 60_000L, 0));
+            if (link.isEmpty()) {
+                builder.server(server);
+            } else {
+                builder.link(link);
+            }
             log("正在连接服务器（最长 15 秒）…");
-            client = KanadeClient.start(config, 15000);
+            client = builder.start(15000);
             running = true;
             status = "运行中，SOCKS5 127.0.0.1:" + client.socks5Port(0);
             log(status + "，库版本 " + KanadeClient.getVersion() + "，连接上限 200，空闲超时 10 分钟");
