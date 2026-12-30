@@ -17,10 +17,10 @@ fi
 JAVAC="$(command -v javac)"
 KEYTOOL="$(command -v keytool)"
 WORK="$ROOT/build/manual"
-AAR="$ROOT/local-maven/io/github/shirabenetwork/kanade-android/0.4.1-beta/kanade-android-0.4.1-beta.aar"
+AAR="$ROOT/local-maven/io/github/shirabenetwork/kanade-android/0.4.2-beta/kanade-android-0.4.2-beta.aar"
 KOTLIN_JAR="$ROOT/build/kotlin-stdlib.jar"
 KOTLIN_SHA256="fb169596659a518357c4b2c16f43dc75ab1c4980565ed4b4a317a050e5e39006"
-OUT="$ROOT/build/outputs/kanade-android-0.4.1-beta-exp1-arm64.apk"
+OUT="$ROOT/build/outputs/kanade-android-0.4.2-beta-exp1-arm64.apk"
 
 sh "$ROOT/scripts/fetch-upstream.sh"
 
@@ -38,7 +38,7 @@ echo "$KOTLIN_SHA256  $KOTLIN_JAR" | sha256sum -c -
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$SDK/platforms/android-34/android.jar" \
   --manifest "$ROOT/app/src/main/AndroidManifest.xml" \
   --java "$WORK/gen" --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 2 --version-name 0.4.1-beta-exp1 "$WORK/res.zip"
+  --version-code 3 --version-name 0.4.2-beta-exp1 "$WORK/res.zip"
 
 # Compile app sources
 find "$ROOT/app/src/main/java" "$WORK/gen" -name '*.java' > "$WORK/sources.txt"
